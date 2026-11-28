@@ -1,0 +1,163 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雾港证词 · TESTIMONY OF THE FOG HARBOR</title>
+<meta name="description" content="一部由 AI NPC 驱动的近未来审讯视觉小说。">
+<link rel="stylesheet" href="css/style.css?v=20261126a">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 标题 ================= -->
+  <section id="title" class="screen active">
+    <div class="title-bg"></div>
+    <div class="title-fog"></div>
+    <div class="title-inner">
+      <div class="title-main">
+        <p class="kicker">MAGIC HOUR · 近未来海港</p>
+        <h1>雾港证词</h1>
+        <p class="en">TESTIMONY OF THE FOG HARBOR</p>
+        <p class="tagline">三个人，四十分钟的黑暗，<br>和一份没人愿意签字的证词。</p>
+      </div>
+      <div class="title-side">
+        <p class="menu-label">归档终端 · SELECT</p>
+        <nav class="title-menu" aria-label="主菜单">
+          <button id="btnContinue" class="menu-item">继续审讯</button>
+          <button id="btnLoad" class="menu-item">加载审讯</button>
+          <button id="btnStart" class="menu-item">新审讯</button>
+          <button id="btnAbout" class="menu-item">关于本作</button>
+          <button id="btnSettings" class="menu-item">设置</button>
+        </nav>
+        <p class="credit">AI NPC 驱动 · 可接入大模型 · 建议佩戴耳机</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 游戏 ================= -->
+  <section id="game" class="screen">
+    <div id="stage">
+      <div class="bg" id="bg"></div>
+      <div class="rain"></div>
+      <div class="rain rain-b"></div>
+      <div class="fog fog-a"></div>
+      <div class="fog fog-b"></div>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+
+      <button id="btnSkip" class="skip-btn" aria-label="跳过前情剧情">跳过前情</button>
+      <button id="btnAuto" class="auto-btn" aria-label="自动播放前情">自动</button>
+
+      <!-- 顶部 HUD -->
+      <header class="hud">
+        <div class="brand">
+          <span class="dot"></span>
+          <span class="brand-t">雾港证词</span>
+          <small>市档案馆 · B 区</small>
+        </div>
+        <div class="clock">
+          <span class="clock-label">第 <b id="dayNum">1</b> 日 · 剩</span>
+          <b id="hours">72</b>
+          <span class="clock-label">小时</span>
+        </div>
+        <nav class="hudnav">
+          <button id="btnHint">提示</button>
+          <button id="btnTutorial">教程</button>
+          <button data-modal="notebook">记录簿</button>
+          <button data-modal="evidence">证物</button>
+          <button id="btnSound"><i id="soundDot" class="ai-dot"></i>声音</button>
+          <button data-modal="settings"><i id="aiDot" class="ai-dot"></i>AI</button>
+        </nav>
+      </header>
+
+      <!-- 立绘 -->
+      <div class="sprite-wrap" id="spriteWrap">
+        <div class="sprite-halo"></div>
+        <div class="sprite" id="sprite"></div>
+      </div>
+
+      <!-- 状态面板 -->
+      <aside class="stats" id="stats">
+        <div class="stat" data-k="trust">
+          <div class="stat-head"><span>信任</span><b id="vTrust">0</b></div>
+          <div class="bar"><i id="bTrust"></i></div>
+        </div>
+        <div class="stat" data-k="guilt">
+          <div class="stat-head"><span>愧疚</span><b id="vGuilt">0</b></div>
+          <div class="bar"><i id="bGuilt"></i></div>
+        </div>
+        <div class="stat" data-k="alert">
+          <div class="stat-head"><span>戒备</span><b id="vAlert">0</b></div>
+          <div class="bar"><i id="bAlert"></i></div>
+        </div>
+        <p class="stat-note" id="statNote">状态会改变他愿意说出口的东西。</p>
+        <p class="stat-goal" id="statGoal"></p>
+      </aside>
+
+      <!-- 对话框 -->
+      <div class="dialogue" id="dialogue">
+        <div class="nameplate">
+          <span class="npc-name" id="npcName">沈砚</span>
+          <span class="npc-role" id="npcRole"></span>
+        </div>
+        <div class="keyhint" id="keyhint"><i></i><span>可能影响结局</span></div>
+        <p class="subgoal" id="subGoal"><span>目标</span><b></b></p>
+        <div class="text" id="text"></div>
+        <div class="controls" id="controls">
+          <div class="ctrl-left">
+            <p class="strategy" id="strategy"></p>
+            <div class="chips" id="chips"></div>
+          </div>
+          <div class="ctrl-right">
+            <p class="ask-hint" id="askHint">点左侧问句，或在下方输入你想问的话</p>
+            <div class="inputrow">
+              <input id="say" autocomplete="off" spellcheck="false" placeholder="你的提问……（回车提交）">
+              <button id="present" class="ghost">出示证物</button>
+              <button id="send">记录</button>
+              <button id="leave" class="ghost">结束审讯</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 枢纽 -->
+      <div class="hub" id="hub">
+        <div class="hub-head">
+          <p class="hub-kicker" id="hubKicker">距结案 · 第 1 日 · 剩 72 小时</p>
+          <h2>今天，先问谁？</h2>
+          <p class="hub-sub">目标：在结案发布会前找到林栀。进入审讯后，点左侧问句或自己写都可以；卡住了就点右上角「提示」。</p>
+        </div>
+        <div class="cards" id="cards"></div>
+        <div class="hub-foot">
+          <div class="objectives" id="objectives"></div>
+          <div class="hub-actions">
+            <p class="finale-note hidden" id="finaleNote"></p>
+            <button id="btnFinale" class="btn-primary hidden">前往 B-07 库房</button>
+            <button id="btnSubmit" class="btn-ghost">提交证词报告</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 结局 -->
+      <div class="ending hidden" id="ending">
+        <div class="ending-inner" id="endingInner"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 弹层 -->
+  <div id="modal" class="modal hidden">
+    <div class="sheet" id="sheet"></div>
+  </div>
+  <div id="toasts" class="toasts"></div>
+</div>
+
+<div class="portrait-hint"><b>请横屏</b><span>本作按 16:9 舞台设计，横屏体验更佳</span></div>
+
+<script src="js/content.js?v=20261126a"></script>
+<script src="js/brain.js?v=20261126a"></script>
+<script src="js/audio.js?v=20261126a"></script>
+<script src="js/game.js?v=20261126a"></script>
+</body>
+</html>

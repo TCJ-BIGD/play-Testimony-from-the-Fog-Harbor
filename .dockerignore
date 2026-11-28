@@ -1,0 +1,11 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+config.json
+.screenshots
+.trae
+.trae-html-share-packages
+.vscode
+.idea
+*.log

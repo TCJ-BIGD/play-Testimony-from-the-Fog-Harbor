@@ -1,0 +1,5 @@
+{
+  "base": "https://api-inference.modelscope.cn/v1",
+  "key": "",
+  "model": "Qwen/Qwen3.8-Flash-Next"
+}
