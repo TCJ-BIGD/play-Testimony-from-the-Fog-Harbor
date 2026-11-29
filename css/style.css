@@ -271,9 +271,16 @@ input, textarea{ font: inherit; color: inherit; }
   box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(0,0,0,.5);
   z-index: 11;
   opacity: 0; transform: translateY(10px);
-  transition: opacity .6s ease, transform .6s ease;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .6s ease, transform .6s ease, visibility 0s linear .6s;
 }
-.dialogue.show{ opacity: 1; transform: none; }
+.dialogue.show{
+  opacity: 1; transform: none;
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity .6s ease, transform .6s ease, visibility 0s;
+}
 .dialogue::before{
   content: ""; position: absolute; left: 0; top: -1px; width: calc(var(--u) * 14); height: 1px;
   background: var(--amber); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(233,178,118,.7);
