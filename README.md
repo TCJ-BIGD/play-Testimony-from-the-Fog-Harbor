@@ -4,6 +4,8 @@
 
 **3 位 AI 证人 · 3 维可量化状态 · 可校验的行动闭环 · 4 个结局 · 无密钥也能完整通关**
 
+**在线试玩**：[魔搭创空间](https://www.modelscope.cn/studios/TONG11086/fog-harbor-testimony) ｜ **源码**：[GitHub](https://github.com/TCJ-BIGD/play-Testimony-from-the-Fog-Harbor)
+
 ![封面](cover.jpg)
 
 ## 亮点
