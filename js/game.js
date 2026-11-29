@@ -21,6 +21,7 @@
   let prologueActive = false;
   let autoPrologue = false;
   let autoTimer = 0;
+  let demoMode = false;
   const AUTO_LINE_MS = 2400;
 
   const el = {};
@@ -29,7 +30,7 @@
       'vTrust', 'bTrust', 'vGuilt', 'bGuilt', 'vAlert', 'bAlert', 'statNote',
       'dialogue', 'npcName', 'npcRole', 'text', 'controls', 'chips', 'say',
       'send', 'leave', 'present', 'hub', 'cards', 'objectives', 'btnFinale', 'btnSubmit',
-      'ending', 'endingInner', 'modal', 'sheet', 'toasts', 'aiDot', 'btnSound', 'soundDot', 'btnHint', 'btnTutorial', 'btnSkip', 'btnAuto', 'stage', 'keyhint',
+      'ending', 'endingInner', 'modal', 'sheet', 'toasts', 'aiDot', 'btnSound', 'soundDot', 'btnHint', 'btnTutorial', 'btnSkip', 'btnAuto', 'btnDemo', 'stage', 'keyhint',
       'subGoal', 'statGoal', 'strategy', 'askHint'
     ].forEach(k => { el[k] = document.getElementById(k === 'hud' ? 'game' : k) || null; });
     el.hud = document.querySelector('.hud');
@@ -73,6 +74,7 @@
   }
 
   function save() {
+    if (S && S.demo) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(S));
       localStorage.setItem(SAVE_AT_KEY, String(Date.now()));
@@ -566,7 +568,7 @@
     el.controls.classList.toggle('show', !!on);
     el.say.disabled = !on;
     el.send.disabled = !on;
-    if (on) el.say.focus();
+    if (on) el.say.focus({ preventScroll: true });
   }
 
   /* ---------------- 标题 / 开始 ---------------- */
@@ -576,6 +578,7 @@
     $('#btnLoad').addEventListener('click', showLoad);
     $('#btnAbout').addEventListener('click', () => showAbout());
     $('#btnSettings').addEventListener('click', showTitleSettings);
+    if (el.btnDemo) el.btnDemo.addEventListener('click', startDemo);
     syncTitleMenu();
 
     $$('.hudnav button').forEach(b => {
@@ -605,7 +608,11 @@
     el.say.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(el.say.value); }
     });
-    el.leave.addEventListener('click', () => { if (!busy) goHub(); });
+    el.leave.addEventListener('click', () => {
+      if (busy) return;
+      if (demoMode) { exitDemo(); return; }
+      goHub();
+    });
 
     el.btnFinale.addEventListener('click', () => startFinale());
     el.btnSubmit.addEventListener('click', () => confirmSubmit());
@@ -651,6 +658,111 @@
     el.bg.classList.remove('hub-mode', 'dim');
     el.bg.style.backgroundImage = 'url(cover.jpg)';
     playPrologue();
+  }
+
+  /* ---------------- 60 秒 AI NPC 演示 ---------------- */
+  function demoPreset() {
+    const s = freshState();
+    s.demo = true;
+    s.tutorialSeen = true;
+    const q = s.npc.qin;
+    q.met = true;
+    q.trust = 48;
+    q.guilt = 82;
+    q.alert = 24;
+    s.flags.presentedWatch = true;
+    s.flags.askHintSeen = true;
+    s.flags.chipHinted = true;
+    s.shownEvidence = { 'qin:watch': true };
+    return s;
+  }
+
+  function demoMark(step, state, text) {
+    const li = document.querySelector('.demo-steps li[data-s="' + step + '"]');
+    if (!li) return;
+    li.classList.remove('on', 'ok', 'no');
+    if (state) li.classList.add(state);
+    const span = li.querySelector('span');
+    if (span && text) span.textContent = text;
+  }
+
+  function buildDemoPanel() {
+    const old = document.querySelector('.demo-panel');
+    if (old) old.remove();
+    const box = document.createElement('div');
+    box.className = 'demo-panel';
+    box.innerHTML =
+      '<div class="demo-head">' +
+        '<span class="demo-badge">AI NPC 演示</span>' +
+        '<b>预设：老秦愧疚 82 / 信任 48 / 怀表已出示</b>' +
+        '<button type="button" class="demo-close" id="demoExit">退出演示</button>' +
+      '</div>' +
+      '<ol class="demo-steps">' +
+        '<li data-s="say" class="on"><i>1</i><div><b>记录员提问</b><span>钥匙可以给我吗？</span></div></li>' +
+        '<li data-s="prop"><i>2</i><div><b>模型提出行动</b><span>等待提问…</span></div></li>' +
+        '<li data-s="check"><i>3</i><div><b>规则层校验</b><span>等待提案…</span></div></li>' +
+        '<li data-s="exec"><i>4</i><div><b>执行并写入存档</b><span>等待校验…</span></div></li>' +
+      '</ol>' +
+      '<div class="demo-foot">' +
+        '<button type="button" id="demoRun">一键发送这一句</button>' +
+        '<button type="button" id="demoLog">看记录簿日志</button>' +
+      '</div>';
+    el.stage.appendChild(box);
+    box.querySelector('#demoExit').addEventListener('click', exitDemo);
+    box.querySelector('#demoRun').addEventListener('click', () => {
+      if (busy || !currentId) return;
+      submit('钥匙可以给我吗？');
+    });
+    box.querySelector('#demoLog').addEventListener('click', () => showNotebook('act'));
+  }
+
+  async function startDemo() {
+    if (busy) return;
+    WG.AUDIO.cancelSpeech();
+    demoMode = true;
+    S = demoPreset();
+    currentId = null;
+    busy = false;
+    showScreen('game');
+    hud(true);
+    WG.AUDIO.start();
+    WG.AUDIO.setScene('room');
+    el.hub.classList.remove('show');
+    el.stats.classList.add('show');
+    el.dialogue.classList.add('show');
+    el.bg.classList.remove('hub-mode', 'dim');
+    el.bg.style.backgroundImage = '';
+    hideSprite();
+    buildDemoPanel();
+    await enter('qin');
+    if (!demoMode) return;
+    if (el.stage) el.stage.scrollTop = 0;
+    demoMark('say', 'on', '钥匙可以给我吗？');
+    if (el.say) {
+      el.say.value = '钥匙可以给我吗？';
+      el.say.classList.add('demo-flash');
+      setTimeout(() => el.say.classList.remove('demo-flash'), 2400);
+    }
+  }
+
+  function exitDemo() {
+    demoMode = false;
+    S = null;
+    currentId = null;
+    busy = false;
+    WG.AUDIO.cancelSpeech();
+    WG.AUDIO.setScene('title');
+    const panel = document.querySelector('.demo-panel');
+    if (panel) panel.remove();
+    el.dialogue.classList.remove('show');
+    el.stats.classList.remove('show');
+    el.hub.classList.remove('show');
+    hideSprite();
+    setControls(false);
+    hud(false);
+    setBg('cover.jpg');
+    showScreen('title');
+    syncTitleMenu();
   }
 
   async function playPrologue() {
@@ -1027,6 +1139,15 @@
     const resp = await pending;
     clearTimeout(slowTimer);
 
+    if (demoMode) {
+      const act = resp.action;
+      if (act && act.type && act.type !== 'none') {
+        demoMark('prop', 'ok', '提案：' + (act.label || act.type) + '（' + act.type + '）');
+      } else {
+        demoMark('prop', 'no', '本轮未提案 → 规则兜底');
+      }
+    }
+
     if (resp.source === 'offline' && !S.flags.offlineNotice) {
       S.flags.offlineNotice = true;
       toast('未接入模型，已启用本地演示模式', 'alert');
@@ -1075,6 +1196,12 @@
       ? WG.BRAIN.validateAction(id, resp.action.type, S)
       : null;
 
+    if (demoMode && proposed) {
+      demoMark('check', proposed.ok ? 'ok' : 'no', proposed.ok
+        ? '通过：愧疚 ' + S.npc[id].guilt + ' ≥ 70 · 信任 ' + S.npc[id].trust + ' ≥ 32 · 怀表已出示'
+        : '驳回：' + (proposed.reason || '条件不足'));
+    }
+
     spend(2);
 
     const left = await runRules(id);
@@ -1086,6 +1213,11 @@
         ok: proposed.ok, reason: proposed.ok ? '' : proposed.reason,
         executed, fallback: false
       });
+      if (demoMode) {
+        demoMark('exec', executed ? 'ok' : 'no', executed
+          ? '已执行：qinKey = true，B 区钥匙进入证物栏'
+          : '未执行：' + (proposed.ok ? '门槛状态未变化' : '校验未通过'));
+      }
     } else {
       Object.keys(ACTION_FLAGS).forEach(k => {
         if (S.flags[k] && !beforeFlags[k]) {
@@ -1093,6 +1225,11 @@
             npc: id, npcName: c.name, type: '', label: ACTION_FLAGS[k],
             ok: true, reason: '', executed: true, fallback: true
           });
+          if (demoMode) {
+            demoMark('prop', 'on', '提案：' + ACTION_FLAGS[k] + '（规则层补全）');
+            demoMark('check', 'ok', '通过：门槛已满足，规则层直接放行');
+            demoMark('exec', 'ok', '已执行（规则兜底）：' + ACTION_FLAGS[k]);
+          }
         }
       });
     }
@@ -1512,7 +1649,7 @@
     });
   }
 
-  function showNotebook() {
+  function showNotebook(focus) {
     const f = S.flags;
     const hoursLeft = Math.max(0, Math.round(S.time));
 
@@ -1674,6 +1811,14 @@
     });
 
     syncTab();
+
+    if (focus) {
+      const i = tabBtns.findIndex(b => b.dataset.t === focus);
+      if (i >= 0 && secs[i]) {
+        scroller.scrollTop = Math.max(0, secs[i].offsetTop - 6);
+        tabBtns.forEach((b, j) => b.classList.toggle('on', j === i));
+      }
+    }
   }
 
   function showEvidence(presentMode) {
