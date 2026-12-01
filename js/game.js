@@ -207,8 +207,22 @@
     const speech = ttsOn ? WG.AUDIO.speak(vid, text) : null;
     await typeLine(text, opt.cls || '', ttsOn ? null : vid);
     if (speech) await Promise.race([speech, wait(1800)]);
-    if (opt.manual) { await waitAdvance(); return; }
+    if (opt.manual) {
+      // 演示模式：自动推进，不需要玩家点击，保证「一键到底」
+      if (demoMode) {
+        const extra = Math.min(900 + text.length * 42, 3200);
+        await wait(extra);
+        return;
+      }
+      await waitAdvance();
+      return;
+    }
     await wait(Math.min(opt.hold || 260, 200));
+  }
+
+  function waitAdvanceOrAuto(ms) {
+    if (demoMode) return wait(ms || 2400);
+    return waitAdvance();
   }
 
   async function playLines(lines, opt) {
@@ -704,13 +718,17 @@
         '<li data-s="exec"><i>4</i><div><b>执行并写入存档</b><span>等待校验…</span></div></li>' +
       '</ol>' +
       '<div class="demo-foot">' +
-        '<button type="button" id="demoRun">一键发送这一句</button>' +
+        '<button type="button" id="demoRun" disabled>开场台词播放中…</button>' +
         '<button type="button" id="demoLog">看记录簿日志</button>' +
       '</div>';
     el.stage.appendChild(box);
     box.querySelector('#demoExit').addEventListener('click', exitDemo);
     box.querySelector('#demoRun').addEventListener('click', () => {
-      if (busy || !currentId) return;
+      if (busy || !currentId || box.dataset.running === '1') return;
+      box.dataset.running = '1';
+      const btn = box.querySelector('#demoRun');
+      btn.disabled = true;
+      btn.textContent = '演示中，自动推进…';
       submit('钥匙可以给我吗？');
     });
     box.querySelector('#demoLog').addEventListener('click', () => showNotebook('act'));
@@ -738,6 +756,11 @@
     await enter('qin');
     if (!demoMode) return;
     if (el.stage) el.stage.scrollTop = 0;
+    const runBtn = document.querySelector('#demoRun');
+    if (runBtn) {
+      runBtn.disabled = false;
+      runBtn.textContent = '一键发送这一句';
+    }
     demoMark('say', 'on', '钥匙可以给我吗？');
     if (el.say) {
       el.say.value = '钥匙可以给我吗？';
@@ -1160,7 +1183,7 @@
       el.nameplate.style.display = 'none';
       el.text.className = 'text narration';
       el.text.textContent = '（记录终端没有收到回应。请检查模型连接。）';
-      await waitAdvance();
+      await waitAdvanceOrAuto(2600);
       toast('AI 未响应，请检查模型设置', 'alert');
       busy = false;
       setControls(true);
@@ -1188,7 +1211,7 @@
       await wait(140);
       const vid = VOICE_BY_NAME[c.name];
       if (vid && WG.AUDIO.isVoiceEnabled() && !WG.AUDIO.isMuted()) WG.AUDIO.speak(vid, latest);
-      await waitAdvance();
+      await waitAdvanceOrAuto(2600);
     } else {
       await playLines(resp.lines && resp.lines.length ? resp.lines : ['（他没有说话。）'],
         { name: c.name, role: c.role, hold: 160 });
@@ -1217,6 +1240,7 @@
         executed, fallback: false
       });
       if (demoMode) {
+        demoMark('say', 'ok', '钥匙可以给我吗？');
         demoMark('exec', executed ? 'ok' : 'no', executed
           ? '已执行：qinKey = true，B 区钥匙进入证物栏'
           : '未执行：' + (proposed.ok ? '门槛状态未变化' : '校验未通过'));
@@ -1229,7 +1253,8 @@
             ok: true, reason: '', executed: true, fallback: true
           });
           if (demoMode) {
-            demoMark('prop', 'on', '提案：' + ACTION_FLAGS[k] + '（规则层补全）');
+            demoMark('say', 'ok', '钥匙可以给我吗？');
+            demoMark('prop', 'ok', '提案：' + ACTION_FLAGS[k] + '（规则层补全）');
             demoMark('check', 'ok', '通过：门槛已满足，规则层直接放行');
             demoMark('exec', 'ok', '已执行（规则兜底）：' + ACTION_FLAGS[k]);
           }
