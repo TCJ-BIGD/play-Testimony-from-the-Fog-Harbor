@@ -717,7 +717,8 @@
   }
 
   async function startDemo() {
-    if (busy) return;
+    if (demoMode) return;
+    busy = false;
     WG.AUDIO.cancelSpeech();
     demoMode = true;
     S = demoPreset();
@@ -2266,9 +2267,15 @@
     });
     $('#titleBtn').addEventListener('click', () => {
       el.ending.classList.add('hidden');
+      busy = false;
+      currentId = null;
+      S = null;
+      setControls(false);
+      if (el.chips) el.chips.innerHTML = '';
       el.dialogue.classList.remove('show');
       el.stats.classList.remove('show');
       el.hub.classList.remove('show');
+      hideSprite();
       hud(false);
       WG.AUDIO.setScene('title');
       showScreen('title');
