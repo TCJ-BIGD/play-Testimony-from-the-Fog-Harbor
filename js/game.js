@@ -894,6 +894,8 @@
     WG.AUDIO.setScene('hub');
     el.dialogue.classList.remove('show');
     el.stats.classList.remove('show');
+    setControls(false);
+    if (el.chips) el.chips.innerHTML = '';
     el.hub.classList.add('show');
     hideSprite();
     setBg('cover.jpg', 'hub-mode');
@@ -2076,6 +2078,8 @@
     WG.AUDIO.setScene('ending');
     el.hub.classList.remove('show');
     el.dialogue.classList.add('show');
+    setControls(false);
+    if (el.chips) el.chips.innerHTML = '';
     el.stats.classList.remove('show');
     hideSprite();
     el.bg.classList.add('dim');
