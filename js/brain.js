@@ -1244,9 +1244,14 @@ WG.BRAIN = {
           retrieval: { allowed: R.allowed.map(n => n.id), withheld: R.withheld }
         };
     } catch (e) {
-      console.warn('[AI] 流式调用失败，切到本地演示：', e.message);
-      if (WG.UI && WG.UI.toast) WG.UI.toast('模型未响应，已切到本地演示模式', 'alert');
-      return offlineResult(id, text, S, R);
+      console.warn('[AI] 流式调用失败，尝试非流式：', e.message);
+      try {
+        return await llmRespond(id, text, S);
+      } catch (e2) {
+        console.warn('[AI] 非流式也失败，切到本地演示：', e2.message);
+        if (WG.UI && WG.UI.toast) WG.UI.toast('模型未响应，已切到本地演示模式', 'alert');
+        return offlineResult(id, text, S, R);
+      }
     }
   },
 
